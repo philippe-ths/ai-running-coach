@@ -60,8 +60,8 @@ def test_the_real_pin_is_read_off_the_real_pyproject():
         "backend/pyproject.toml no longer declares fastapi as "
         '"fastapi>=X,<Y", so the renewal trigger cannot describe it'
     )
-    assert pin.lower.startswith("0.142")
-    assert pin.upper == "0.143.0"
+    assert pin.lower.startswith("0.165")
+    assert pin.upper == "0.166.0"
 
 
 def test_an_unbounded_constraint_is_read_as_no_pin_at_all():
