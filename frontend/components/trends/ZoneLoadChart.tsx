@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { ReactNode } from "react";
 import {
+  HrZoneBounds,
   ZoneLoadWeekPoint,
   DailyZoneLoadPoint,
   PeriodZoneLoadPoint,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/types";
 import { BUCKET_NOUN, bucketAxisLabel, bucketKey } from "./granularity";
 import { formatDuration } from "@/lib/format";
+import { bandRanges, ZONE_SOURCE_LABEL } from "./hrZones";
 
 /** Minutes as "Xh Ym" / "X min", matching the other time metrics on the page. */
 function formatMinutes(minutes: number): string {
@@ -54,9 +56,12 @@ interface ZoneLoadChartProps {
   rolling: boolean;
   /** Period-over-period delta shown under the title (e.g. a <StatDiff>). */
   delta?: ReactNode;
+  /** The runner's zone bounds, so the band labels show real bpm ranges. */
+  zones?: HrZoneBounds | null;
 }
 
 const ZONE_COLORS = {
+  below: "#94a3b8", // slate-400: present, but not training-zone time
   easy: "#34d399", // emerald-400
   moderate: "#fbbf24", // amber-400
   hard: "#f87171", // red-400
@@ -99,13 +104,14 @@ function CustomTooltip({
   );
 }
 
-export default function ZoneLoadChart({ data, granularity, rolling, delta }: ZoneLoadChartProps) {
+const bandMinutes = (d: { below_z2_min?: number; easy_min: number; moderate_min: number; hard_min: number }) =>
+  (d.below_z2_min ?? 0) + d.easy_min + d.moderate_min + d.hard_min;
+
+export default function ZoneLoadChart({ data, granularity, rolling, delta, zones }: ZoneLoadChartProps) {
   const title = `Training Load by Zone per ${BUCKET_NOUN[granularity]}`;
 
   // Check if all entries have zero zone data
-  const hasAnyData = data.some(
-    (d) => d.easy_min > 0 || d.moderate_min > 0 || d.hard_min > 0
-  );
+  const hasAnyData = data.some((d) => bandMinutes(d) > 0);
 
   if (!data.length || !hasAnyData) {
     return (
@@ -122,16 +128,17 @@ export default function ZoneLoadChart({ data, granularity, rolling, delta }: Zon
     ...d,
     label: bucketAxisLabel(bucketKey(d), granularity, rolling),
   }));
-  const yTicks = timeTicks(
-    Math.max(...data.map((d) => d.easy_min + d.moderate_min + d.hard_min))
-  );
+  const yTicks = timeTicks(Math.max(...data.map(bandMinutes)));
+  const ranges = bandRanges(zones);
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg border dark:border-gray-700 shadow-sm p-5">
       <div className="mb-4">
         <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{title}</h3>
         <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-          Easy (&lt;70% HR) · Moderate (70-80%) · Hard (&gt;80%)
+          {ranges && zones
+            ? `Below Z2 (${ranges.below}) · Easy Z2 (${ranges.easy}) · Moderate Z3 (${ranges.moderate}) · Hard Z4+ (${ranges.hard}) bpm, from ${ZONE_SOURCE_LABEL[zones.source]}`
+            : "Below Z2 · Easy (Z2) · Moderate (Z3) · Hard (Z4+)"}
         </p>
         {delta}
       </div>
@@ -158,6 +165,14 @@ export default function ZoneLoadChart({ data, granularity, rolling, delta }: Zon
             cursor={{ fill: "rgba(0,0,0,0.05)" }}
           />
           <Legend wrapperStyle={{ fontSize: 13, paddingTop: 4 }} />
+          <Bar
+            dataKey="below_z2_min"
+            name="Below Z2"
+            stackId="zone"
+            fill={ZONE_COLORS.below}
+            radius={[0, 0, 0, 0]}
+            maxBarSize={40}
+          />
           <Bar
             dataKey="easy_min"
             name="Easy"

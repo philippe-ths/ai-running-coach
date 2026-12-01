@@ -14,6 +14,7 @@ import TrendBarChart from "@/components/trends/TrendBarChart";
 import SufferScoreChart from "@/components/trends/SufferScoreChart";
 import EfficiencyTrendChart from "@/components/trends/EfficiencyTrendChart";
 import ZoneLoadChart from "@/components/trends/ZoneLoadChart";
+import Zone2Chart from "@/components/trends/Zone2Chart";
 import ComparisonRows from "@/components/trends/ComparisonRows";
 import MetricSummaryCard from "@/components/trends/MetricSummaryCard";
 import { DIR_TEXT, dirFromPct } from "@/components/trends/direction";
@@ -553,6 +554,27 @@ export default function TrendsPage() {
               delta={<EfficiencyComparison data={data} prevLabel={prevLabel} />}
             />
           )}
+          <Zone2Chart
+            data={bySeries(
+              data.daily_zone_load,
+              data.weekly_zone_load,
+              data.biweekly_zone_load,
+              data.monthly_zone_load,
+            )}
+            granularity={effectiveGranularity}
+            rolling={effectiveMode === "rolling"}
+            zones={data.hr_zones}
+            typical={typicalPerBucket("zone_2_plus_minutes", 1)}
+            delta={
+              <ComparisonRows
+                metric={normByMetric["zone_2_plus_minutes"]}
+                current={data.summary.zone_2_plus_minutes ?? 0}
+                previous={data.previous_summary?.zone_2_plus_minutes}
+                format={(minutes) => formatDuration(minutes * 60)}
+                prevLabel={prevLabel}
+              />
+            }
+          />
           <ZoneLoadChart
             data={bySeries(
               data.daily_zone_load,
@@ -562,6 +584,7 @@ export default function TrendsPage() {
             )}
             granularity={effectiveGranularity}
             rolling={effectiveMode === "rolling"}
+            zones={data.hr_zones}
             delta={
               <div className="space-y-1 text-xs tabular-nums">
                 <div className="grid grid-cols-[auto_1fr] gap-x-3 font-medium text-gray-700 dark:text-gray-200">
@@ -582,6 +605,7 @@ export default function TrendsPage() {
                 <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 border-t border-gray-200 pt-1 dark:border-gray-700">
                   {(
                     [
+                      ["Below Z2", data.summary.zone_below_2_minutes, data.previous_summary?.zone_below_2_minutes],
                       ["Easy", data.summary.zone_easy_minutes, data.previous_summary?.zone_easy_minutes],
                       ["Moderate", data.summary.zone_moderate_minutes, data.previous_summary?.zone_moderate_minutes],
                       ["Hard", data.summary.zone_hard_minutes, data.previous_summary?.zone_hard_minutes],

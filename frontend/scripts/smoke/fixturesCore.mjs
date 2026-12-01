@@ -225,6 +225,7 @@ function buildTrendsResponse(rangeKey, mode, asOf) {
     efficiency_trend: [],
     daily_zone_load: daily.map((point) => ({
       date: point.date,
+      below_z2_min: point.activity_count * 8,
       easy_min: point.activity_count * 12,
       moderate_min: point.activity_count * 6,
       hard_min: point.activity_count * 2,
@@ -238,6 +239,7 @@ function buildTrendsResponse(rangeKey, mode, asOf) {
     monthly_suffer_score: [],
     biweekly_zone_load: [],
     monthly_zone_load: [],
+    hr_zones: { bounds: [0, 128, 146, 162, 176], source: "strava" },
   };
 }
 

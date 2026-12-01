@@ -59,7 +59,7 @@ def test_summary_carries_efficiency_and_zone_minutes_per_window(db):
 
     # Current 7D window: speed = 3000/1000 = 3.0 m/s, hr = 150
     #   efficiency = 3.0 / 150 = 0.02 mps/bpm
-    #   zones: easy = (300+300) = 600 s = 10.0 min; moderate = 300 s = 5.0 min;
+    #   zones: below Z2 = 300 s = 5.0 min; easy (Z2) = 300 s = 5.0 min; moderate = 300 s = 5.0 min;
     #          hard = (60+40) = 100 s = 1.7 min; Z2+ = 700 s = 11.7 min
     _activity(
         db, user_id, today - timedelta(days=1),
@@ -68,7 +68,7 @@ def test_summary_carries_efficiency_and_zone_minutes_per_window(db):
     )
     # Previous 7D window: speed = 2000/1000 = 2.0 m/s, hr = 200
     #   efficiency = 2.0 / 200 = 0.01 mps/bpm
-    #   zones: easy = (200+100) = 300 s = 5.0 min; moderate = 100 s = 1.7 min;
+    #   zones: below Z2 = 200 s = 3.3 min; easy (Z2) = 100 s = 1.7 min; moderate = 100 s = 1.7 min;
     #          hard = (50+50) = 100 s = 1.7 min; Z2+ = 300 s = 5.0 min
     _activity(
         db, user_id, today - timedelta(days=8),
@@ -81,12 +81,14 @@ def test_summary_carries_efficiency_and_zone_minutes_per_window(db):
     assert report.summary.avg_efficiency_mps_per_bpm == 0.02
     assert report.previous_summary.avg_efficiency_mps_per_bpm == 0.01
 
-    assert report.summary.zone_easy_minutes == 10.0
+    assert report.summary.zone_below_2_minutes == 5.0
+    assert report.summary.zone_easy_minutes == 5.0
     assert report.summary.zone_moderate_minutes == 5.0
     assert report.summary.zone_hard_minutes == 1.7
     assert report.summary.zone_2_plus_minutes == 11.7
 
-    assert report.previous_summary.zone_easy_minutes == 5.0
+    assert report.previous_summary.zone_below_2_minutes == 3.3
+    assert report.previous_summary.zone_easy_minutes == 1.7
     assert report.previous_summary.zone_moderate_minutes == 1.7
     assert report.previous_summary.zone_hard_minutes == 1.7
     assert report.previous_summary.zone_2_plus_minutes == 5.0

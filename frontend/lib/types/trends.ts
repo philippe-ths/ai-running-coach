@@ -72,6 +72,8 @@ export interface EfficiencyPoint {
 
 export interface ZoneLoadWeekPoint {
   week_start: string;
+  // Time under the Zone 2 floor (Z1). Easy is Zone 2 only.
+  below_z2_min?: number;
   easy_min: number;
   moderate_min: number;
   hard_min: number;
@@ -79,6 +81,8 @@ export interface ZoneLoadWeekPoint {
 
 export interface DailyZoneLoadPoint {
   date: string;
+  // Time under the Zone 2 floor (Z1). Easy is Zone 2 only.
+  below_z2_min?: number;
   easy_min: number;
   moderate_min: number;
   hard_min: number;
@@ -115,6 +119,8 @@ export interface PeriodSufferScorePoint {
 
 export interface PeriodZoneLoadPoint {
   period_start: string;
+  // Time under the Zone 2 floor (Z1). Easy is Zone 2 only.
+  below_z2_min?: number;
   easy_min: number;
   moderate_min: number;
   hard_min: number;
@@ -135,14 +141,23 @@ export interface TrendsSummary {
   avg_efficiency_clean_mps_per_bpm?: number | null;
   efficiency_clean_count?: number;
   efficiency_total_count?: number;
+  zone_below_2_minutes?: number;
   zone_easy_minutes?: number;
   zone_moderate_minutes?: number;
   zone_hard_minutes?: number;
   zone_2_plus_minutes?: number;
 }
 
+// The 5 HR-zone lower bounds (bpm, Z1..Z5) activities are binned against, and
+// where they came from: set in settings, synced from Strava, or % of max HR.
+export interface HrZoneBounds {
+  bounds: number[];
+  source: "user" | "strava" | "max_hr";
+}
+
 export interface TrendsData {
   range: string;
+  hr_zones?: HrZoneBounds | null;
   summary: TrendsSummary;
   previous_summary?: TrendsSummary | null;
   weekly_distance: WeeklyDistancePoint[];

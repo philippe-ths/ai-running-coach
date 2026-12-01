@@ -22,6 +22,7 @@ export type {
   PeriodTimePoint,
   PeriodSufferScorePoint,
   PeriodZoneLoadPoint,
+  HrZoneBounds,
   TrendsSummary,
   TrendsData,
   TrendsRange,

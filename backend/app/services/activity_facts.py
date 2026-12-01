@@ -889,43 +889,58 @@ def collapse_to_3_zones(time_in_zones: dict) -> Tuple[int, int, int]:
     return (z1 + z2, z3, z4 + z5)
 
 
-def sum_zone_seconds(facts: List[ActivityFact]) -> Tuple[int, int, int]:
-    """Total ``(easy, moderate, hard)`` seconds over a fact list. Facts with no zone
-    data contribute nothing."""
-    easy = mod = hard = 0
+def collapse_to_4_bands(time_in_zones: dict) -> Tuple[int, int, int, int]:
+    """Split a 5-zone dict into the Trends bands: ``(below_z2, easy, moderate, hard)``.
+
+    Below Z2 = Z1       (under the runner's Zone 2 floor)
+    Easy     = Z2
+    Moderate = Z3
+    Hard     = Z4 + Z5
+
+    Z1 is kept apart from Easy so a walk that never reached Zone 2 does not read as
+    aerobic training time. ``collapse_to_3_zones`` folds it back in (Easy = Z1+Z2).
+    """
+    get = lambda z: time_in_zones.get(z, 0) or 0  # noqa: E731
+    return (get("Z1"), get("Z2"), get("Z3"), get("Z4") + get("Z5"))
+
+
+ZoneBands = Tuple[int, int, int, int]
+
+
+def sum_zone_seconds(facts: List[ActivityFact]) -> ZoneBands:
+    """Total ``(below_z2, easy, moderate, hard)`` seconds over a fact list. Facts
+    with no zone data contribute nothing."""
+    total = (0, 0, 0, 0)
     for af in facts:
         if not af.time_in_zones:
             continue
-        e, m, h = collapse_to_3_zones(af.time_in_zones)
-        easy += e
-        mod += m
-        hard += h
-    return easy, mod, hard
+        bands = collapse_to_4_bands(af.time_in_zones)
+        total = tuple(a + b for a, b in zip(total, bands))
+    return total
 
 
 def bucket_zone_seconds(
     facts: List[ActivityFact], key: Callable[[date], date]
-) -> Dict[date, Tuple[int, int, int]]:
-    """``(easy, moderate, hard)`` seconds accumulated per bucket key.
+) -> Dict[date, ZoneBands]:
+    """``(below_z2, easy, moderate, hard)`` seconds accumulated per bucket key.
 
     The one zone-accumulation loop. ``key`` must be the SAME keying the value
     buckets used, or the zone bars would not line up with them.
     """
-    out: Dict[date, Tuple[int, int, int]] = {}
+    out: Dict[date, ZoneBands] = {}
     for af in facts:
         if not af.time_in_zones:
             continue
         k = key(af.local_date)
-        e, m, h = collapse_to_3_zones(af.time_in_zones)
-        prev = out.get(k, (0, 0, 0))
-        out[k] = (prev[0] + e, prev[1] + m, prev[2] + h)
+        bands = collapse_to_4_bands(af.time_in_zones)
+        prev = out.get(k, (0, 0, 0, 0))
+        out[k] = tuple(a + b for a, b in zip(prev, bands))
     return out
 
 
-def zone_minutes(facts: List[ActivityFact]) -> Tuple[float, float, float]:
-    """Minutes in each HR band (easy, moderate, hard) over a window (#385)."""
-    easy_s, mod_s, hard_s = sum_zone_seconds(facts)
-    return round(easy_s / 60, 1), round(mod_s / 60, 1), round(hard_s / 60, 1)
+def zone_minutes(facts: List[ActivityFact]) -> Tuple[float, float, float, float]:
+    """Minutes in each HR band (below_z2, easy, moderate, hard) over a window (#385)."""
+    return tuple(round(s / 60, 1) for s in sum_zone_seconds(facts))
 
 
 def zone_2_plus_minutes(facts: List[ActivityFact]) -> float:

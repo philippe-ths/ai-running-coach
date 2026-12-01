@@ -2,15 +2,20 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from typing import Optional
+import logging
+from typing import List, Optional
 from uuid import UUID
+
+from pydantic import BaseModel, field_validator
 
 from app.core.clerk_auth import verify_clerk_session
 from app.core.config import settings
 from app.db.session import get_db
 from app.models import CoachingRelationship, User, StravaAccount, UserProfile
 from app.schemas import UserProfileRead, UserProfileCreate
+from app.services.analysis.zones import effective_zone_bounds, validate_hr_zone_bounds
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -132,3 +137,63 @@ def update_profile(
     db.commit()
     db.refresh(existing_profile)
     return existing_profile
+
+
+class HrZonesRead(BaseModel):
+    """The 5 HR-zone lower bounds (bpm, Z1-Z5) activities are binned against, and
+    where they came from: "user", "strava" or "max_hr" (the %-of-max fallback)."""
+    bounds: List[int]
+    source: str
+
+
+class HrZonesUpdate(BaseModel):
+    """Set your own zone lower bounds, or null to stop using custom zones (the next
+    Strava sync then restores Strava's zones; until then, %-of-max applies)."""
+    bounds: Optional[List[int]] = None
+
+    @field_validator("bounds")
+    @classmethod
+    def _bounds_are_valid(cls, v: Optional[List[int]]) -> Optional[List[int]]:
+        return validate_hr_zone_bounds(v) if v is not None else v
+
+
+@router.get("/profile/hr-zones", response_model=HrZonesRead)
+def read_hr_zones(
+    db: Session = Depends(get_db),
+    user: Optional[User] = Depends(verify_clerk_session),
+):
+    bounds, source = effective_zone_bounds(get_current_user_profile(db, user))
+    return HrZonesRead(bounds=bounds, source=source)
+
+
+@router.put("/profile/hr-zones", response_model=HrZonesRead)
+def update_hr_zones(
+    payload: HrZonesUpdate,
+    db: Session = Depends(get_db),
+    user: Optional[User] = Depends(verify_clerk_session),
+):
+    """Save the runner's own HR zones and re-bin their history against them.
+
+    Stored time-in-zone is derived at analysis time, so a zone change only reaches
+    past activities through re-analysis from their stored streams. That is queued
+    here; a queue failure never fails the save (the runner can re-trigger it).
+    """
+    profile = get_current_user_profile(db, user)
+    before = effective_zone_bounds(profile)
+    if payload.bounds is not None:
+        profile.hr_zones = payload.bounds
+        profile.hr_zones_source = "user"
+    elif profile.hr_zones_source == "user":
+        profile.hr_zones = None
+        profile.hr_zones_source = None
+    db.commit()
+    db.refresh(profile)
+    bounds, source = effective_zone_bounds(profile)
+    if (bounds, source) != before:
+        try:
+            from app.jobs.reanalyze_history import enqueue_reanalyze
+
+            enqueue_reanalyze(db, profile.user_id)
+        except Exception as exc:  # never fail the save over the queue
+            logger.warning("hr_zones_reanalyze_enqueue_failed: %s", exc)
+    return HrZonesRead(bounds=bounds, source=source)

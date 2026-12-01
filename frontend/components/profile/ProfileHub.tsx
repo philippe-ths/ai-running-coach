@@ -152,6 +152,12 @@ export default function ProfileHub({ form }: { form: ProfileForm }) {
           mono={Boolean(form.max_hr || form.resting_hr)}
         />
         <SettingRow
+          href="/profile?s=zones"
+          name="Heart rate zones"
+          value="Set your own"
+          valueTone="muted"
+        />
+        <SettingRow
           href="/profile?s=body"
           name="Build"
           value={buildValue(form)}

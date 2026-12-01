@@ -23,6 +23,8 @@ from app.services.activity_facts import (
     scan,
     scan_cache,
     sum_zone_seconds,
+    zone_2_plus_minutes,
+    zone_minutes,
     window_bounds,
 )
 from app.models import Activity, User
@@ -322,7 +324,15 @@ def test_zone_accumulation_shares_the_buckets_keying():
     ]
     key = bucket_key_fn("weekly", None)
     assert bucket_zone_seconds(facts, key) == {
-        date(2026, 6, 1): (600, 300, 120),
-        date(2026, 6, 8): (60, 0, 0),
+        date(2026, 6, 1): (600, 0, 300, 120),
+        date(2026, 6, 8): (0, 60, 0, 0),
     }
-    assert sum_zone_seconds(facts) == (660, 300, 120)
+    assert sum_zone_seconds(facts) == (600, 60, 300, 120)
+
+
+def test_time_under_zone_2_is_not_counted_as_easy():
+    """A walk that stays under the Zone 2 floor must not read as Easy (Zone 2) time."""
+    walk = _fact(datetime(2026, 12, 1, 9), zones={"Z1": 2400, "Z2": 300})
+    below, easy, moderate, hard = zone_minutes([walk])
+    assert (below, easy, moderate, hard) == (40.0, 5.0, 0.0, 0.0)
+    assert zone_2_plus_minutes([walk]) == 5.0

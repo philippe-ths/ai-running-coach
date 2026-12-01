@@ -15,6 +15,7 @@ import ProfileHub from '@/components/profile/ProfileHub';
 import AccountPanel from '@/components/profile/AccountPanel';
 import { clerkEnabled } from '@/lib/authMode';
 import SectionScreen from '@/components/profile/SectionScreen';
+import HrZonesPanel from '@/components/profile/HrZonesPanel';
 import {
   AppSection,
   BodySection,
@@ -55,7 +56,7 @@ export default function ProfilePage() {
   );
 }
 
-const OWN_SAVE_SECTIONS = new Set(['connections', 'voice', 'stance', 'materials', 'account']);
+const OWN_SAVE_SECTIONS = new Set(['zones', 'connections', 'voice', 'stance', 'materials', 'account']);
 
 function ProfileScreens() {
   const router = useRouter();
@@ -246,6 +247,16 @@ function ProfileScreens() {
 
     // The screens below own their own saving, so they get no Save in the
     // header -- which is the point of splitting them out.
+    case 'zones':
+      return (
+        <SectionScreen
+          title="Heart rate zones"
+          description="Set where each zone starts. Trends, the zone charts and the coach all use these."
+        >
+          <HrZonesPanel />
+        </SectionScreen>
+      );
+
     case 'connections':
       return (
         <SectionScreen
