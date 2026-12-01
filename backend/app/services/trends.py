@@ -41,7 +41,9 @@ from app.services.weeks import MONDAY, resolve_week_start
 # thresholds rather than restating them; see the constants below.
 from app.services.analysis.classifier import _HILLY_GAIN_PER_KM
 from app.services.analysis.discount_signals import HEAT_TEMP_C
+from app.services.analysis.zones import effective_zone_bounds
 from app.schemas.trends import (
+    HrZoneBounds,
     TrendsResponse,
     TrendsSummary,
     WeeklyDistancePoint,
@@ -438,9 +440,10 @@ def _zone_points(
     result: List[dict] = []
     for b in buckets:
         bucket_key = b.local_date if key_name == "date" else b.start
-        easy_s, mod_s, hard_s = by_key.get(bucket_key, (0, 0, 0))
+        below_s, easy_s, mod_s, hard_s = by_key.get(bucket_key, (0, 0, 0, 0))
         result.append({
             key_name: bucket_key.isoformat(),
+            "below_z2_min": round(below_s / 60, 1),
             "easy_min": round(easy_s / 60, 1),
             "moderate_min": round(mod_s / 60, 1),
             "hard_min": round(hard_s / 60, 1),
@@ -558,11 +561,13 @@ def get_trends_report(
     # The runner's chosen week start (0=Monday default, 6=Sunday), which the
     # calendar-mode weekly/biweekly bars align to (#676). Rolling mode buckets by
     # today-anchored blocks, so it is week-start-independent there.
-    week_starts_on = resolve_week_start(
+    profile = (
         db.query(UserProfile).filter(UserProfile.user_id == user_id).first()
         if user_id is not None
         else None
     )
+    week_starts_on = resolve_week_start(profile)
+    zone_bounds, zone_source = effective_zone_bounds(profile)
 
     # Rolling mode buckets the bars in fixed-width blocks rolling back from
     # `as_of` rather than snapping to the calendar grid (#630). None keeps the
@@ -612,7 +617,7 @@ def get_trends_report(
             pre_window_daily = build_daily_facts(pre_facts)
 
     # Summary totals across the entire range
-    cur_easy, cur_mod, cur_hard = zone_minutes(activity_facts)
+    cur_below, cur_easy, cur_mod, cur_hard = zone_minutes(activity_facts)
     cur_zone_2_plus = zone_2_plus_minutes(activity_facts)
     cur_eff = efficiency_window_stats(activity_facts)
     summary = TrendsSummary(
@@ -624,6 +629,7 @@ def get_trends_report(
         avg_efficiency_clean_mps_per_bpm=cur_eff.avg_clean,
         efficiency_clean_count=cur_eff.clean_count,
         efficiency_total_count=cur_eff.total_count,
+        zone_below_2_minutes=cur_below,
         zone_easy_minutes=cur_easy,
         zone_moderate_minutes=cur_mod,
         zone_hard_minutes=cur_hard,
@@ -634,7 +640,7 @@ def get_trends_report(
     previous_summary = None
     if prev_start is not None and prev_end is not None:
         prev_facts = query_facts(db, prev_start, prev_end, types=types, user_id=user_id)
-        prev_easy, prev_mod, prev_hard = zone_minutes(prev_facts)
+        prev_below, prev_easy, prev_mod, prev_hard = zone_minutes(prev_facts)
         prev_zone_2_plus = zone_2_plus_minutes(prev_facts)
         prev_eff = efficiency_window_stats(prev_facts)
         previous_summary = TrendsSummary(
@@ -646,6 +652,7 @@ def get_trends_report(
             avg_efficiency_clean_mps_per_bpm=prev_eff.avg_clean,
             efficiency_clean_count=prev_eff.clean_count,
             efficiency_total_count=prev_eff.total_count,
+            zone_below_2_minutes=prev_below,
             zone_easy_minutes=prev_easy,
             zone_moderate_minutes=prev_mod,
             zone_hard_minutes=prev_hard,
@@ -821,6 +828,7 @@ def get_trends_report(
 
     return TrendsResponse(
         range=range_upper,
+        hr_zones=HrZoneBounds(bounds=zone_bounds, source=zone_source),
         summary=summary,
         previous_summary=previous_summary,
         weekly_distance=weekly_distance,

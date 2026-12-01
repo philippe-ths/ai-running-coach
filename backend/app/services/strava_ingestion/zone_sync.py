@@ -41,6 +41,9 @@ async def sync_athlete_zones(
         )
         if profile is None:
             return None
+        if profile.hr_zones_source == "user":
+            # Zones the runner set themselves outrank Strava's: never overwrite.
+            return None
         profile.hr_zones = bounds
         profile.hr_zones_source = "strava"
         db.commit()

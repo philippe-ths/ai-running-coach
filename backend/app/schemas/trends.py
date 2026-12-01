@@ -125,6 +125,7 @@ class EfficiencyPoint(BaseModel):
 class ZoneLoadWeekPoint(BaseModel):
     """One week of 3-zone load data (Easy / Moderate / Hard minutes)."""
     week_start: date
+    below_z2_min: float = 0.0
     easy_min: float
     moderate_min: float
     hard_min: float
@@ -133,6 +134,7 @@ class ZoneLoadWeekPoint(BaseModel):
 class DailyZoneLoadPoint(BaseModel):
     """One day of 3-zone load data (Easy / Moderate / Hard minutes)."""
     date: date
+    below_z2_min: float = 0.0
     easy_min: float
     moderate_min: float
     hard_min: float
@@ -141,6 +143,7 @@ class DailyZoneLoadPoint(BaseModel):
 class PeriodZoneLoadPoint(BaseModel):
     """One coarse-granularity bucket of 3-zone load (#432: 2-week / month bars)."""
     period_start: date
+    below_z2_min: float = 0.0
     easy_min: float
     moderate_min: float
     hard_min: float
@@ -164,14 +167,24 @@ class TrendsSummary(BaseModel):
     avg_efficiency_clean_mps_per_bpm: Optional[float] = None
     efficiency_clean_count: int = 0
     efficiency_total_count: int = 0
+    # Easy is Zone 2 only; time under the Zone 2 floor (Z1) is its own band.
+    zone_below_2_minutes: float = 0.0
     zone_easy_minutes: float = 0.0
     zone_moderate_minutes: float = 0.0
     zone_hard_minutes: float = 0.0
     zone_2_plus_minutes: float = 0.0
 
 
+class HrZoneBounds(BaseModel):
+    """The runner's 5 HR-zone lower bounds (bpm) and where they came from:
+    "user" (settings), "strava" (synced), or "max_hr" (%-of-max fallback)."""
+    bounds: List[int]
+    source: str
+
+
 class TrendsResponse(BaseModel):
     range: str
+    hr_zones: Optional[HrZoneBounds] = None
     summary: TrendsSummary
     previous_summary: Optional[TrendsSummary] = None
     weekly_distance: List[WeeklyDistancePoint]

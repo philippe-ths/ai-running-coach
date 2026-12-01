@@ -219,7 +219,12 @@ def zones_calibration(profile) -> tuple:
     )
     zones_calibrated = has_strava_zones or has_explicit_max_hr
     if has_strava_zones:
-        zones_basis = "strava_zones"
+        # Zones the runner set in settings are as calibrated as Strava's.
+        zones_basis = (
+            "user_zones"
+            if getattr(profile, "hr_zones_source", None) == "user"
+            else "strava_zones"
+        )
     elif has_explicit_max_hr:
         zones_basis = f"user_{profile.max_hr_source}"
     else:

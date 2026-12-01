@@ -90,6 +90,9 @@ function createMockApiServer() {
       return sendJson(res, 200, { earliest_activity_date: EARLIEST_ACTIVITY_DATE });
     }
 
+    if (pathname === "/api/profile/hr-zones") {
+      return sendJson(res, 200, { bounds: [0, 128, 146, 162, 176], source: "strava" });
+    }
     if (pathname === "/api/profile") {
       return sendJson(res, 200, mockProfile);
     }

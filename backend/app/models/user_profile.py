@@ -51,7 +51,7 @@ class UserProfile(Base):
     # their Strava athlete zones so time-in-zone matches what Strava shows (#297).
     # Null until first synced; analysis then falls back to the %-of-max-HR scheme.
     hr_zones: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)  # List[int], len 5
-    hr_zones_source: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # "strava"
+    hr_zones_source: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # "strava" or "user" (set in settings; Strava sync never overwrites it)
     upcoming_races: Mapped[list] = mapped_column(JSON, default=[])  # List[dict]
     # PBs the runner has told us (#1068), for the ones our Strava records cannot
     # see: [{"distance": "5K", "time_s": 1234, "on": "2024-05-01" | null}]. Null
