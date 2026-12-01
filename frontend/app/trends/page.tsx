@@ -428,7 +428,7 @@ export default function TrendsPage() {
 
       {data && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             <MetricSummaryCard
               label="Total Distance"
               value={formatDistanceKm(data.summary.total_distance_m)}
@@ -464,6 +464,23 @@ export default function TrendsPage() {
               previous={data.previous_summary?.total_suffer_score}
               format={(v) => Math.round(v).toLocaleString()}
               prevLabel={prevLabel}
+            />
+            {/* Time at HR zone 2 and above (Z2-Z5), same figure as the zone chart's
+                "Zone 2+" row and the Home card. Full width on mobile so the 2-col
+                pairs above stay aligned. */}
+            <MetricSummaryCard
+              label="Zone 2+ Time"
+              value={
+                data.summary.zone_2_plus_minutes != null
+                  ? formatDuration(data.summary.zone_2_plus_minutes * 60)
+                  : "—"
+              }
+              metric={normByMetric["zone_2_plus_minutes"]}
+              current={data.summary.zone_2_plus_minutes ?? 0}
+              previous={data.previous_summary?.zone_2_plus_minutes}
+              format={(minutes) => formatDuration(minutes * 60)}
+              prevLabel={prevLabel}
+              className="col-span-2 md:col-span-1"
             />
           </div>
 

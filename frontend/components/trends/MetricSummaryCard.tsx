@@ -16,6 +16,7 @@ export default function MetricSummaryCard({
   previous,
   format,
   prevLabel,
+  className = "",
 }: {
   label: string;
   value: string;
@@ -24,11 +25,12 @@ export default function MetricSummaryCard({
   previous?: number | null;
   format: (n: number) => string;
   prevLabel?: string;
+  className?: string;
 }) {
   const hasNorm = !!metric && metric.direction !== "no_norm" && metric.norm !== null;
 
   return (
-    <div className="bg-white dark:bg-gray-800 p-4 rounded-lg border dark:border-gray-700 shadow-sm">
+    <div className={`bg-white dark:bg-gray-800 p-4 rounded-lg border dark:border-gray-700 shadow-sm ${className}`}>
       <div className="text-[11px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500">
         {label}
       </div>
